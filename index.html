@@ -155,7 +155,11 @@ const CMD = { PREFLIGHT_CAL:241, REBOOT:246, START_MAG_CAL:42424, ACCEPT_MAG_CAL
   ACCELCAL_POS:42429, FIXED_MAG_CAL_YAW:42006 };
 const ACCEL_POS = {1:'LEVEL', 2:'LEFT side down', 3:'RIGHT side down', 4:'NOSE DOWN', 5:'NOSE UP', 6:'UPSIDE DOWN (on its back)'};
 const INT_TYPES = new Set([1,2,3,4,5,6,7,8]);
-const BLE_SERVICES = [0xfff0, 0xffe0, '6e400001-b5a3-f393-e0a9-e50e24dcca9e'];
+// Full 128-bit UUID strings: Bluefy (iOS) rejects the short numeric form (0xfff0) as unparseable.
+const SVC_FFF0 = '0000fff0-0000-1000-8000-00805f9b34fb';    // MicoAir743v2 BLE serial
+const SVC_FFE0 = '0000ffe0-0000-1000-8000-00805f9b34fb';    // HM-10 style modules
+const SVC_NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';     // Nordic UART
+const BLE_SERVICES = [SVC_FFF0, SVC_FFE0, SVC_NUS];
 const CHUNK = 20;               // bytes per BLE write: safe for every module/MTU
 
 const enc = new MAV.Encoder(255, 190);
@@ -200,16 +204,23 @@ if (!navigator.bluetooth) { $('#nobt').style.display = ''; $('#btnConnect').disa
 // ---------------------------------------------------------------- Bluetooth link
 $('#btnConnect').onclick = async () => {
   if (device && device.gatt.connected) { device.gatt.disconnect(); return; }
+  $('#prearm').textContent = '';
   try {
     if (!device) {
-      device = await navigator.bluetooth.requestDevice({
-        filters: [{ namePrefix: 'MicoAir' }], optionalServices: BLE_SERVICES });
+      // Let the browser list every nearby BLE device; the user picks. No reliance on the board's name.
+      // optionalServices is what lets us open the serial channel on whichever device is picked.
+      device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BLE_SERVICES });
       device.addEventListener('gattserverdisconnected', onBleDown);
     }
     await openLink();
   } catch (e) {
-    if (e.name !== 'NotFoundError') log('Connect failed: ' + e.message, 'bad');
-    chip('#cLink', 'Link', 'off');
+    const msg = e.name === 'NotFoundError'
+      ? 'No device picked. If the board was not in the list: check its Bluetooth is on (blue LED) and nothing else is connected to it (PC bridge, Mission Planner).'
+      : 'Connect failed: ' + (e.message || e.name);
+    log(msg, 'bad');
+    $('#prearm').textContent = msg;          // shown under the status, whatever tab is open
+    chip('#cLink', 'Link', 'off', 'bad');
+    if (device && !linkUp) { try { device.gatt.disconnect(); } catch (_) {} device = null; }  // pick again next time
   }
 };
 
@@ -226,7 +237,7 @@ async function openLink() {
       tx = wr; break;
     }
   }
-  if (!rx || !tx) throw new Error('no serial data channel found on this device');
+  if (!rx || !tx) throw new Error(`${device.name || 'that device'} has no Bluetooth serial channel. Pick the flight controller (MicoAir743v2-…)`);
   txChar = tx; txNoResp = !!tx.properties.writeWithoutResponse;
   rx.addEventListener('characteristicvaluechanged', (e) => parser.push(e.target.value));
   await rx.startNotifications();
