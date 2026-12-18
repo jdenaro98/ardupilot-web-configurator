@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>MicoAir Field Config</title>
+<style>
+  /* Layout only: the look lives in style.css */
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; }
+  button { font: inherit; cursor: pointer; }
+  input[type=text], input[type=search], input[type=number] { font-size: 16px; width: 100%; }
+  main section { display: none; } main section.on { display: block; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .status { display: flex; flex-wrap: wrap; }
+  .prow, .phead { display: grid; grid-template-columns: minmax(0, 1fr) 7.5em 1.4em; gap: 8px; align-items: center; }
+  .progress > div { height: 100%; width: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #prearm:empty, #accelPos:empty, .hint:empty { display: none; }
+</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><span class="logo">✣</span><b>Field Config</b><span class="spacer"></span><span id="clock"></span></div>
+
+<div class="device">
+  <div class="titlebar"><span class="box close"></span><span class="title"><span>MicoAir743v2</span></span><span class="box zoom"></span><span class="box shade"></span></div>
+
+  <div class="screen">
+    <div class="head">
+      <div class="status">
+        <span class="st" id="cLink"><i>Link</i><b>off</b></span>
+        <span class="st" id="cMode"><i>Mode</i><b>–</b></span>
+        <span class="st" id="cArm"><i>State</i><b>–</b></span>
+        <span class="st" id="cBatt"><i>Batt</i><b>–</b></span>
+        <span class="st" id="cGps"><i>GPS</i><b>–</b></span>
+      </div>
+      <div id="prearm"></div>
+      <button id="btnConnect" class="primary">Connect</button>
+    </div>
+
+    <main>
+      <div id="nobt" class="card" style="display:none">
+        <h2>No Bluetooth in this browser</h2>
+        <p class="hint">On iPhone, open this page in the <b>Bluefy</b> app. On a PC or Android, use <b>Chrome</b> or <b>Edge</b>.</p>
+      </div>
+
+      <!-- ================= PARAMS ================= -->
+      <section id="params" class="on">
+        <div class="card">
+          <h2>Parameters</h2>
+          <div class="row">
+            <button id="btnFetch" class="primary" disabled>Download params</button>
+            <span id="fetchText" class="muted"></span>
+          </div>
+          <div class="progress"><div id="fetchBar"></div></div>
+          <input id="search" type="search" placeholder="Search, e.g. ATC_RAT or BATT_" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <div class="row spread">
+            <label class="inline"><input type="checkbox" id="onlyChanged"> Edited only</label>
+            <button id="btnWrite" disabled>Write changes (0)</button>
+          </div>
+          <div id="plist" class="plist"></div>
+          <div id="pmore" class="hint"></div>
+        </div>
+        <div class="card">
+          <h2>Param files</h2>
+          <p class="hint">Save a backup, or load a .param file: its differences show up as edits for you to review, then Write changes.</p>
+          <div class="row">
+            <button id="btnSave" disabled>Save .param</button>
+            <button id="btnLoad" disabled>Load .param…</button>
+            <input id="fileIn" type="file" accept=".param,.parm,.txt,text/plain" style="display:none">
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= CALIBRATE ================= -->
+      <section id="cal">
+        <div class="card">
+          <h2>Compass: rotate</h2>
+          <p class="hint">Start, then slowly rotate the quad through every orientation (all sides, nose up/down) until each bar fills. Saves automatically; reboot when done.</p>
+          <div class="row">
+            <button id="btnMag" class="primary" disabled>Start compass cal</button>
+            <button id="btnMagCancel" disabled>Cancel</button>
+          </div>
+          <div id="magBars"></div>
+          <div id="magText" class="hint"></div>
+        </div>
+
+        <div class="card">
+          <h2>Compass: GPS + heading</h2>
+          <p class="hint">Needs a 3D GPS fix. Lay the phone flat on the quad, top of the phone toward the nose, and use the phone's heading, or type the heading the nose points to (true north = 0).</p>
+          <div class="grid2">
+            <label class="field"><span>Heading, true °</span><input id="yawIn" type="number" inputmode="decimal" placeholder="0–359"></label>
+            <label class="field"><span>Declination °, E+</span><input id="declIn" type="number" inputmode="decimal" placeholder="e.g. 15"></label>
+          </div>
+          <div class="row">
+            <button id="btnPhoneHdg">Use phone compass</button>
+            <span id="phoneHdg" class="muted"></span>
+          </div>
+          <div class="row">
+            <button id="btnFixedYaw" class="primary" disabled>Calibrate from heading</button>
+          </div>
+          <div id="fixedText" class="hint"></div>
+        </div>
+
+        <div class="card">
+          <h2>Accelerometer</h2>
+          <p class="hint">Full cal: put the quad in each position the board asks for, hold it still, tap Next. Level only: quad sitting level, tap once.</p>
+          <div class="row">
+            <button id="btnAccel" class="primary" disabled>Start full cal</button>
+            <button id="btnLevel" disabled>Level only</button>
+          </div>
+          <div id="accelPos" class="big"></div>
+          <button id="btnAccelNext" class="primary" style="display:none">Next: it's in position</button>
+          <div id="accelText" class="hint"></div>
+        </div>
+
+        <div class="card">
+          <h2>Reboot</h2>
+          <p class="hint">Needed after compass calibration and some param changes. Disarmed only.</p>
+          <button id="btnReboot" class="danger" disabled>Reboot flight controller</button>
+        </div>
+      </section>
+
+      <!-- ================= MESSAGES ================= -->
+      <section id="msgs">
+        <div class="card">
+          <h2>Messages</h2>
+          <div id="log" class="log"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="tabs">
+    <button data-tab="params" class="on">Params</button>
+    <button data-tab="cal">Calibrate</button>
+    <button data-tab="msgs">Messages</button>
+  </nav>
+</div>
+
+<script src="mavlink.js"></script>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const MODES = {0:'Stabilize',1:'Acro',2:'AltHold',3:'Auto',4:'Guided',5:'Loiter',6:'RTL',7:'Circle',9:'Land',
+  11:'Drift',13:'Sport',14:'Flip',15:'AutoTune',16:'PosHold',17:'Brake',18:'Throw',19:'Avoid_ADSB',
+  20:'Guided_NoGPS',21:'Smart_RTL',22:'FlowHold',23:'Follow',24:'ZigZag',25:'SystemID',26:'Heli_Autorotate',
+  27:'Auto RTL',28:'Turtle'};
+const FIX = ['No GPS','No fix','2D','3D','3D DGPS','RTK float','RTK fixed','Static','PPP'];
+const ACK = ['accepted','temporarily rejected','denied','unsupported','failed','in progress','cancelled'];
+const MAGSTAT = ['not started','waiting to start','running (step 1)','running (step 2)','success','failed','bad orientation','bad radius'];
+const CMD = { PREFLIGHT_CAL:241, REBOOT:246, START_MAG_CAL:42424, ACCEPT_MAG_CAL:42425, CANCEL_MAG_CAL:42426,
+  ACCELCAL_POS:42429, FIXED_MAG_CAL_YAW:42006 };
+const ACCEL_POS = {1:'LEVEL', 2:'LEFT side down', 3:'RIGHT side down', 4:'NOSE DOWN', 5:'NOSE UP', 6:'UPSIDE DOWN (on its back)'};
+const INT_TYPES = new Set([1,2,3,4,5,6,7,8]);
+const BLE_SERVICES = [0xfff0, 0xffe0, '6e400001-b5a3-f393-e0a9-e50e24dcca9e'];
+const CHUNK = 20;               // bytes per BLE write: safe for every module/MTU
+
+const enc = new MAV.Encoder(255, 190);
+const parser = new MAV.Parser(onMessage);
+const T = { sys: 1, comp: 1 };  // target autopilot
+let device = null, txChar = null, txNoResp = false, txChain = Promise.resolve();
+let linkUp = false, lastHb = 0, hbTimer = null, haveVehicle = false;
+const params = new Map();       // name -> {value, type, index}
+const edits = new Map();        // name -> number
+let pCount = 0, pIdx = new Set(), fetching = false, lastParamAt = 0, fillTimer = null;
+const waiters = new Set();
+
+// ---------------------------------------------------------------- UI helpers
+function chip(id, label, val, cls) {
+  const el = $(id); el.className = 'st' + (cls ? ' ' + cls : '');
+  el.querySelector('i').textContent = label; el.querySelector('b').textContent = val;
+}
+function log(text, cls) {
+  const d = document.createElement('div');
+  d.textContent = new Date().toLocaleTimeString() + '  ' + text;
+  if (cls) d.className = cls;
+  const L = $('#log'); L.prepend(d);
+  while (L.children.length > 300) L.lastChild.remove();
+}
+function setBtns() {
+  const on = linkUp && haveVehicle;
+  for (const id of ['#btnFetch','#btnMag','#btnFixedYaw','#btnAccel','#btnLevel','#btnReboot','#btnLoad'])
+    $(id).disabled = !on;
+  $('#btnSave').disabled = !params.size;
+  $('#btnWrite').disabled = !on || !edits.size;
+  $('#btnWrite').textContent = `Write changes (${edits.size})`;
+}
+function showTab(tab) {
+  document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x.dataset.tab === tab));
+  document.querySelectorAll('main section').forEach((s) => s.classList.toggle('on', s.id === tab));
+}
+document.querySelectorAll('nav button').forEach((b) => b.onclick = () => showTab(b.dataset.tab));
+const clockTick = () => { $('#clock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+clockTick(); setInterval(clockTick, 15000);
+if (!navigator.bluetooth) { $('#nobt').style.display = ''; $('#btnConnect').disabled = true; }
+
+// ---------------------------------------------------------------- Bluetooth link
+$('#btnConnect').onclick = async () => {
+  if (device && device.gatt.connected) { device.gatt.disconnect(); return; }
+  try {
+    if (!device) {
+      device = await navigator.bluetooth.requestDevice({
+        filters: [{ namePrefix: 'MicoAir' }], optionalServices: BLE_SERVICES });
+      device.addEventListener('gattserverdisconnected', onBleDown);
+    }
+    await openLink();
+  } catch (e) {
+    if (e.name !== 'NotFoundError') log('Connect failed: ' + e.message, 'bad');
+    chip('#cLink', 'Link', 'off');
+  }
+};
+
+async function openLink() {
+  chip('#cLink', 'Link', 'connecting…', 'warn');
+  const server = await device.gatt.connect();
+  let rx = null, tx = null;
+  for (const svc of await server.getPrimaryServices()) {
+    const chars = await svc.getCharacteristics();
+    const notif = chars.filter((c) => c.properties.notify || c.properties.indicate);
+    const wr = chars.find((c) => c.properties.writeWithoutResponse) || chars.find((c) => c.properties.write);
+    if (notif.length && wr) {
+      rx = notif.find((c) => /^0000fff1|^0000ffe1|^6e400003/.test(c.uuid)) || notif[0];
+      tx = wr; break;
+    }
+  }
+  if (!rx || !tx) throw new Error('no serial data channel found on this device');
+  txChar = tx; txNoResp = !!tx.properties.writeWithoutResponse;
+  rx.addEventListener('characteristicvaluechanged', (e) => parser.push(e.target.value));
+  await rx.startNotifications();
+  linkUp = true;
+  $('#btnConnect').textContent = 'Disconnect';
+  chip('#cLink', 'Link', 'waiting for board', 'warn');
+  log(`Bluetooth connected to ${device.name} (in ${rx.uuid.slice(4, 8)}, out ${tx.uuid.slice(4, 8)})`, 'ok');
+  clearInterval(hbTimer);
+  hbTimer = setInterval(tick, 1000);
+  send(enc.heartbeat());
+}
+
+function onBleDown() {
+  linkUp = false; haveVehicle = false; txChar = null;
+  clearInterval(hbTimer);
+  $('#btnConnect').textContent = 'Connect';
+  chip('#cLink', 'Link', 'off', 'bad');
+  log('Bluetooth disconnected', 'warn');
+  stopFetch();
+  setBtns();
+}
+
+function send(frame) {
+  if (!txChar) return Promise.resolve();
+  const ch = txChar;
+  txChain = txChain.then(async () => {
+    for (let i = 0; i < frame.length; i += CHUNK) {
+      const piece = frame.slice(i, i + CHUNK);
+      if (txNoResp && ch.writeValueWithoutResponse) await ch.writeValueWithoutResponse(piece);
+      else if (ch.writeValueWithResponse) await ch.writeValueWithResponse(piece);
+      else await ch.writeValue(piece);
+    }
+  }).catch((e) => log('Bluetooth write failed: ' + e.message, 'bad'));
+  return txChain;
+}
+
+function tick() {
+  send(enc.heartbeat());
+  if (haveVehicle && Date.now() - lastHb > 3500) {
+    haveVehicle = false;
+    chip('#cLink', 'Link', 'no data from board', 'bad');
+    setBtns();
+  }
+}
+
+function requestStreams() {
+  // SYS_STATUS + GPS_RAW_INT (extended status) at 1 Hz; keeps Bluetooth bandwidth free for params
+  send(enc.requestDataStream(T.sys, T.comp, 2, 1, true));
+}
+
+// ---------------------------------------------------------------- incoming MAVLink
+function waitFor(match, ms) {
+  return new Promise((resolve) => {
+    const w = { match, resolve };
+    w.timer = setTimeout(() => { waiters.delete(w); resolve(null); }, ms);
+    waiters.add(w);
+  });
+}
+
+function onMessage(m) {
+  switch (m._id) {
+    case 0: onHeartbeat(m); break;
+    case 1: chip('#cBatt', 'Batt', m.voltage > 1 ? m.voltage.toFixed(2) + ' V' : 'none', m.voltage > 1 ? '' : 'warn'); break;
+    case 24: chip('#cGps', 'GPS', `${FIX[m.fix_type] || m.fix_type} · ${m.satellites} sats`, m.fix_type >= 3 ? 'ok' : 'warn'); break;
+    case 22: onParam(m); break;
+    case 253: onStatusText(m); break;
+    case 77: log(`Command ${m.command}: ${ACK[m.result] || m.result}`, m.result === 0 ? 'ok' : (m.result === 5 ? '' : 'warn')); break;
+    case 76: if (m.command === CMD.ACCELCAL_POS) onAccelPos(Math.round(m.params[0])); break;
+    case 191: onMagProgress(m); break;
+    case 192: onMagReport(m); break;
+  }
+  for (const w of waiters) if (w.match(m)) { clearTimeout(w.timer); waiters.delete(w); w.resolve(m); }
+}
+
+function onHeartbeat(m) {
+  if (m.autopilot === 8 || m.type === 6) return;        // another GCS / not an autopilot
+  if (m._comp !== 1 && haveVehicle) return;
+  const fresh = !haveVehicle;
+  T.sys = m._sys; T.comp = m._comp; lastHb = Date.now();
+  haveVehicle = true;
+  chip('#cLink', 'Link', 'OK', 'ok');
+  chip('#cMode', 'Mode', MODES[m.custom_mode] || m.custom_mode);
+  const armed = !!(m.base_mode & 128);
+  chip('#cArm', 'State', armed ? 'ARMED' : 'disarmed', armed ? 'bad' : '');
+  if (fresh) { log('Board found (system ' + m._sys + ')', 'ok'); requestStreams(); setBtns(); }
+}
+
+function onStatusText(m) {
+  log(m.text, 'sev' + m.severity);
+  if (/^PreArm/i.test(m.text)) $('#prearm').textContent = m.text;
+  if (/Arm|armed/i.test(m.text) && !/PreArm/i.test(m.text)) $('#prearm').textContent = '';
+  const t = $('#accelText');
+  if (accelActive && /accel|place|calib/i.test(m.text)) t.textContent = m.text;
+}
+
+// ---------------------------------------------------------------- params
+$('#btnFetch').onclick = () => {
+  params.clear(); pIdx.clear(); pCount = 0; fetching = true; lastParamAt = Date.now();
+  $('#fetchText').textContent = 'requesting…';
+  send(enc.paramRequestList(T.sys, T.comp));
+  clearInterval(fillTimer);
+  fillTimer = setInterval(fillGaps, 1000);
+};
+
+function stopFetch() { fetching = false; clearInterval(fillTimer); }
+
+function onParam(m) {
+  params.set(m.id, { value: m.value, type: m.type, index: m.index });
+  if (m.index !== 65535 && m.index < m.count) { pIdx.add(m.index); pCount = m.count; }
+  lastParamAt = Date.now();
+  if (fetching) {
+    const pct = pCount ? Math.round(100 * pIdx.size / pCount) : 0;
+    $('#fetchBar').style.width = pct + '%';
+    $('#fetchText').textContent = `${pIdx.size} / ${pCount || '?'}`;
+    if (pCount && pIdx.size >= pCount) {
+      stopFetch();
+      $('#fetchText').textContent = `${params.size} params`;
+      log(`Downloaded ${params.size} params`, 'ok');
+      renderParams(); setBtns();
+    } else throttledRender();
+  }
+}
+
+function fillGaps() {
+  if (!fetching || !haveVehicle) return;
+  if (Date.now() - lastParamAt < 1500) return;
+  if (!pCount) { send(enc.paramRequestList(T.sys, T.comp)); lastParamAt = Date.now(); return; }
+  let n = 0;
+  for (let i = 0; i < pCount && n < 10; i++) {
+    if (!pIdx.has(i)) { send(enc.paramRequestRead(T.sys, T.comp, '', i)); n++; }
+  }
+  lastParamAt = Date.now();
+}
+
+let renderPending = false;
+function throttledRender() {
+  if (renderPending) return;
+  renderPending = true;
+  setTimeout(() => { renderPending = false; if (!document.activeElement || !document.activeElement.closest('#plist')) renderParams(); }, 1200);
+}
+
+function fmt(v, type) {
+  if (INT_TYPES.has(type)) return String(Math.round(v));
+  return String(Number(v.toPrecision(7)));
+}
+
+const MAX_ROWS = 150;
+function renderParams() {
+  const q = $('#search').value.trim().toUpperCase();
+  const only = $('#onlyChanged').checked;
+  const names = [...params.keys()].filter((n) => (!q || n.includes(q)) && (!only || edits.has(n))).sort();
+  const L = $('#plist'); L.innerHTML = '';
+  if (names.length) L.insertAdjacentHTML('beforeend', '<div class="phead"><span>Name</span><span>Value</span><span></span></div>');
+  for (const n of names.slice(0, MAX_ROWS)) {
+    const p = params.get(n);
+    const row = document.createElement('div'); row.className = 'prow';
+    const name = document.createElement('div'); name.className = 'n'; name.textContent = n;
+    const inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'decimal';
+    inp.value = edits.has(n) ? String(edits.get(n)) : fmt(p.value, p.type);
+    inp.classList.toggle('edited', edits.has(n));
+    const st = document.createElement('div'); st.className = 's'; st.id = 'st_' + n;
+    inp.onchange = () => {
+      const v = Number(inp.value);
+      if (inp.value.trim() === '' || !isFinite(v)) { inp.value = fmt(p.value, p.type); edits.delete(n); }
+      else if (Math.fround(v) === Math.fround(p.value)) edits.delete(n);
+      else edits.set(n, v);
+      inp.classList.toggle('edited', edits.has(n));
+      setBtns();
+    };
+    row.append(name, inp, st); L.append(row);
+  }
+  $('#pmore').textContent = !params.size ? 'Connect, then Download params.'
+    : names.length > MAX_ROWS ? `Showing ${MAX_ROWS} of ${names.length}: type more of the name to narrow it down.`
+    : `${names.length} shown`;
+}
+$('#search').oninput = () => renderParams();
+$('#onlyChanged').onchange = () => renderParams();
+
+async function writeParam(name, value) {
+  const p = params.get(name);
+  const type = p ? p.type : 9;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    send(enc.paramSet(T.sys, T.comp, name, value, type));
+    const m = await waitFor((x) => x._id === 22 && x.id === name, 2500);
+    if (m) return m;
+  }
+  return null;
+}
+
+$('#btnWrite').onclick = async () => {
+  const list = [...edits.entries()];
+  $('#btnWrite').disabled = true;
+  let ok = 0, bad = 0;
+  for (const [n, v] of list) {
+    const st = document.getElementById('st_' + n);
+    if (st) st.textContent = '…';
+    const m = await writeParam(n, v);
+    if (m && Math.abs(m.value - Math.fround(v)) <= 1e-6 * Math.max(1, Math.abs(v))) {
+      ok++; edits.delete(n);
+      if (st) { st.textContent = '✓'; st.className = 's ok'; }
+      log(`${n} = ${fmt(m.value, m.type)}`, 'ok');
+    } else {
+      bad++;
+      if (st) { st.textContent = '✗'; st.className = 's bad'; }
+      log(m ? `${n}: board kept ${fmt(m.value, m.type)} (value rejected?)` : `${n}: no reply from board`, 'bad');
+    }
+  }
+  log(`Write finished: ${ok} ok, ${bad} failed`, bad ? 'warn' : 'ok');
+  renderParams(); setBtns();
+};
+
+$('#btnSave').onclick = () => {
+  const lines = [...params.keys()].sort().map((n) => `${n},${fmt(params.get(n).value, params.get(n).type)}`);
+  const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `micoair-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.param`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+
+$('#btnLoad').onclick = () => {
+  if (!params.size) { log('Download params first, so the file can be compared.', 'warn'); return; }
+  $('#fileIn').click();
+};
+$('#fileIn').onchange = async () => {
+  const f = $('#fileIn').files[0]; if (!f) return;
+  const text = await f.text();
+  let changed = 0, same = 0; const unknown = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/#.*/, '').trim();
+    if (!line) continue;
+    const [n, vs] = line.split(/[,\s]+/);
+    const v = Number(vs);
+    if (!n || !isFinite(v)) continue;
+    const p = params.get(n);
+    if (!p) { unknown.push(n); continue; }
+    if (Math.fround(v) === Math.fround(p.value)) { same++; continue; }
+    edits.set(n, v); changed++;
+  }
+  log(`${f.name}: ${changed} differ (staged as edits), ${same} already match` +
+      (unknown.length ? `, ${unknown.length} not on this board: ${unknown.slice(0, 8).join(', ')}${unknown.length > 8 ? '…' : ''}` : ''),
+      changed ? 'warn' : 'ok');
+  $('#fileIn').value = '';
+  $('#onlyChanged').checked = true; $('#search').value = '';
+  renderParams(); setBtns();
+};
+
+// ---------------------------------------------------------------- commands
+function cmd(command, p) { return send(enc.commandLong(T.sys, T.comp, command, p)); }
+function ackFor(command, ms) { return waitFor((x) => x._id === 77 && x.command === command, ms); }
+
+$('#btnReboot').onclick = async () => {
+  if (!confirm('Reboot the flight controller now? (must be disarmed)')) return;
+  cmd(CMD.REBOOT, [1, 0, 0, 0, 0, 0, 0]);
+  log('Reboot requested; the board drops out for a few seconds', 'warn');
+};
+
+// Accelerometer
+let accelActive = false, accelWant = 0;
+$('#btnAccel').onclick = () => {
+  accelActive = true; accelWant = 0;
+  $('#accelPos').textContent = 'Starting…'; $('#accelText').textContent = '';
+  $('#btnAccelNext').style.display = 'none';
+  cmd(CMD.PREFLIGHT_CAL, [0, 0, 0, 0, 1, 0, 0]);
+};
+$('#btnLevel').onclick = async () => {
+  $('#accelPos').textContent = ''; $('#accelText').textContent = 'Leveling… keep it still';
+  cmd(CMD.PREFLIGHT_CAL, [0, 0, 0, 0, 2, 0, 0]);
+  const a = await ackFor(CMD.PREFLIGHT_CAL, 10000);
+  $('#accelText').textContent = a ? (a.result === 0 ? 'Level trim saved ✓' : 'Level failed: ' + (ACK[a.result] || a.result)) : 'No answer from board';
+};
+function onAccelPos(pos) {
+  if (pos === 16777215 || pos === 16777216) {
+    const good = pos === 16777215;
+    accelActive = false;
+    $('#accelPos').textContent = good ? 'Accel calibration done ✓' : 'Accel calibration FAILED';
+    $('#accelPos').className = 'big ' + (good ? 'ok' : 'bad');
+    $('#btnAccelNext').style.display = 'none';
+    log($('#accelPos').textContent, good ? 'ok' : 'bad');
+    return;
+  }
+  accelActive = true; accelWant = pos;
+  $('#accelPos').className = 'big';
+  $('#accelPos').textContent = 'Place: ' + (ACCEL_POS[pos] || ('position ' + pos));
+  $('#btnAccelNext').style.display = ''; $('#btnAccelNext').disabled = false;
+}
+$('#btnAccelNext').onclick = () => {
+  $('#btnAccelNext').disabled = true;
+  $('#accelText').textContent = 'Hold still…';
+  cmd(CMD.ACCELCAL_POS, [accelWant, 0, 0, 0, 0, 0, 0]);
+};
+
+// Compass (onboard, rotate)
+let magActive = false;
+$('#btnMag').onclick = () => {
+  magActive = true;
+  $('#magBars').innerHTML = ''; $('#magText').textContent = 'Starting… begin rotating';
+  send(enc.requestDataStream(T.sys, T.comp, 12, 4, true));   // EXTRA3 carries MAG_CAL_PROGRESS/REPORT
+  cmd(CMD.START_MAG_CAL, [0, 1, 1, 0, 0, 0, 0]);             // all compasses, retry, autosave
+  $('#btnMagCancel').disabled = false;
+};
+$('#btnMagCancel').onclick = () => { cmd(CMD.CANCEL_MAG_CAL, [0, 0, 0, 0, 0, 0, 0]); endMag('Cancelled'); };
+function magBar(id) {
+  let el = document.getElementById('mag' + id);
+  if (!el) {
+    el = document.createElement('div'); el.id = 'mag' + id;
+    el.innerHTML = `<div class="compass">Compass ${id + 1}: <span></span></div><div class="progress"><div></div></div>`;
+    $('#magBars').append(el);
+  }
+  return el;
+}
+function onMagProgress(m) {
+  if (!magActive) return;
+  const el = magBar(m.compass_id);
+  el.querySelector('.progress > div').style.width = m.completion_pct + '%';
+  el.querySelector('span').textContent = `${m.completion_pct}% · ${MAGSTAT[m.cal_status] || m.cal_status}` + (m.attempt > 1 ? ` · try ${m.attempt}` : '');
+}
+const magDone = new Map();
+function onMagReport(m) {
+  if (!magActive) return;
+  const el = magBar(m.compass_id);
+  const good = m.cal_status === 4;
+  el.querySelector('.progress > div').style.width = '100%';
+  el.querySelector('.progress > div').style.background = good ? 'var(--ok)' : 'var(--bad)';
+  el.querySelector('span').textContent = good ? `done ✓ (fitness ${m.fitness.toFixed(1)}${m.autosaved ? ', saved' : ''})` : (MAGSTAT[m.cal_status] || 'failed');
+  magDone.set(m.compass_id, good);
+  log(`Compass ${m.compass_id + 1} cal: ${good ? 'success' : MAGSTAT[m.cal_status]}`, good ? 'ok' : 'bad');
+  const bars = $('#magBars').children.length;
+  if (magDone.size >= bars) endMag([...magDone.values()].every(Boolean) ? 'All done. Reboot to apply.' : 'Some compasses failed: try again, rotating more slowly, away from metal.');
+}
+function endMag(text) {
+  magActive = false; magDone.clear();
+  $('#magText').textContent = text;
+  $('#btnMagCancel').disabled = true;
+  send(enc.requestDataStream(T.sys, T.comp, 12, 0, false));
+}
+
+// Compass from GPS + heading
+let phoneHeading = null;
+$('#btnPhoneHdg').onclick = async () => {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
+      const r = await DeviceOrientationEvent.requestPermission();
+      if (r !== 'granted') { $('#phoneHdg').textContent = 'compass permission denied'; return; }
+    }
+  } catch (e) { $('#phoneHdg').textContent = 'compass unavailable: ' + e.message; return; }
+  const handler = (e) => {
+    let h = null;
+    if (e.webkitCompassHeading != null) h = e.webkitCompassHeading;           // iOS: magnetic
+    else if (e.absolute && e.alpha != null) h = (360 - e.alpha) % 360;       // Android
+    if (h == null) return;
+    phoneHeading = h;
+    const decl = Number($('#declIn').value) || 0;
+    const tru = (h + decl + 360) % 360;
+    $('#phoneHdg').textContent = `phone: ${h.toFixed(0)}° magnetic → ${tru.toFixed(0)}° true`;
+    $('#yawIn').value = tru.toFixed(0);
+  };
+  window.addEventListener('deviceorientationabsolute', handler);
+  window.addEventListener('deviceorientation', handler);
+  $('#phoneHdg').textContent = 'reading… hold the phone flat';
+};
+$('#btnFixedYaw').onclick = async () => {
+  const yaw = Number($('#yawIn').value);
+  if ($('#yawIn').value === '' || !isFinite(yaw)) { $('#fixedText').textContent = 'Enter the heading first.'; return; }
+  $('#fixedText').textContent = `Calibrating at ${yaw.toFixed(0)}° true…`;
+  cmd(CMD.FIXED_MAG_CAL_YAW, [yaw, 0, 0, 0, 0, 0, 0]);
+  const a = await ackFor(CMD.FIXED_MAG_CAL_YAW, 8000);
+  $('#fixedText').textContent = !a ? 'No answer from board.'
+    : a.result === 0 ? 'Compass calibrated and saved ✓ Reboot to apply.'
+    : `Failed (${ACK[a.result] || a.result}). Needs a 3D GPS fix; see Messages.`;
+};
+
+setBtns(); renderParams();
+
+// ---------------------------------------------------------------- demo (?demo): fake board, to try the UI with no hardware
+const QS = new URLSearchParams(location.search);
+if (QS.has('demo')) {
+  const D = 'ACRO_TRAINER:1:2 ATC_ACC_P_MAX:1460:9 ATC_ACC_R_MAX:1460:9 ATC_RAT_PIT_D:0.0025:9 ATC_RAT_PIT_I:0.09:9 ' +
+    'ATC_RAT_PIT_P:0.09:9 ATC_RAT_RLL_D:0.0025:9 ATC_RAT_RLL_I:0.09:9 ATC_RAT_RLL_P:0.09:9 BATT_CAPACITY:4000:6 ' +
+    'BATT_FS_LOW_ACT:2:2 BATT_LOW_VOLT:21:9 BATT_MONITOR:4:2 COMPASS_USE:1:2 COMPASS_USE2:0:2 FLTMODE1:0:2 ' +
+    'FLTMODE2:28:2 FLTMODE3:2:2 FLTMODE6:5:2 FLTMODE_CH:8:2 FRAME_TYPE:12:2 INS_GYRO_FILTER:57:4 INS_HNTCH_BW:30:9 ' +
+    'INS_HNTCH_FREQ:60:9 INS_HNTCH_HMNCS:7:2 INS_HNTCH_MODE:3:2 MOT_PWM_TYPE:5:2 MOT_THST_EXPO:0.54:9 NTF_LED_LEN:24:2 ' +
+    'OSD_TYPE:5:2 RC5_OPTION:153:4 RC6_OPTION:4:4 RC7_OPTION:52:4 RTL_ALT_M:30:9 SERIAL2_PROTOCOL:42:2';
+  D.split(' ').forEach((e, i) => { const [n, v, t] = e.split(':'); params.set(n, { value: Number(v), type: Number(t), index: i }); });
+  linkUp = haveVehicle = true; lastHb = Infinity;
+  $('#btnConnect').textContent = 'Disconnect';
+  chip('#cLink', 'Link', 'OK', 'ok'); chip('#cMode', 'Mode', 'Loiter'); chip('#cArm', 'State', 'disarmed');
+  chip('#cBatt', 'Batt', '24.62 V'); chip('#cGps', 'GPS', '3D · 14 sats', 'ok');
+  $('#prearm').textContent = 'PreArm: Compass not calibrated';
+  $('#fetchText').textContent = `${params.size} params`; $('#fetchBar').style.width = '100%';
+  edits.set('MOT_THST_EXPO', 0.6); edits.set('RTL_ALT_M', 40);
+  renderParams(); setBtns();
+  const s = document.getElementById('st_ATC_RAT_PIT_P'); if (s) { s.textContent = '✓'; s.className = 's ok'; }
+  ['Bluetooth connected to MicoAir743v2-74538 (in fff1, out fff1)', 'Board found (system 1)', 'Downloaded 1405 params'].forEach((t) => log(t, 'ok'));
+  log('ArduCopter V4.7.0 (MicoAir743v2)'); log('PreArm: Compass not calibrated', 'sev4'); log('RTL_ALT_M: no reply from board', 'bad');
+  magActive = true; const mb = magBar(0); mb.querySelector('.progress > div').style.width = '63%';
+  mb.querySelector('span').textContent = '63% · running (step 1)'; $('#magText').textContent = 'Keep rotating…'; $('#btnMagCancel').disabled = false;
+  onAccelPos(4); $('#accelText').textContent = 'Hold still…';
+  $('#yawIn').value = 312; $('#declIn').value = 15; $('#phoneHdg').textContent = 'phone: 297° magnetic → 312° true';
+  if (QS.get('tab')) showTab(QS.get('tab'));
+}
+</script>
+</body>
+</html>

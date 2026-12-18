@@ -1,0 +1,48 @@
+# Update 2: load on top of your current params (Full Parameter List > Load from file > Write Params), then reboot.
+
+# ---------- Switches ----------
+RC11_OPTION,0
+# AUX7 / CH11 button: unused (ArduPilot has no GPS-satellite beep; AutoTune removed)
+FLTMODE2,28
+# Turtle: reached only by the radio mix on CH8 (~1295 us). A 3-pos switch never lands here.
+SERVO_DSHOT_ESC,1
+# BLHeli32 / AM32: needed for Turtle (motor reversal over DShot)
+
+# ---------- RPM notch filter: these did NOT apply last time (they were hidden until ENABLE was saved) ----------
+INS_HNTCH_MODE,3
+# 3 = track motor RPM from bidirectional DShot (was 1 = throttle-based)
+INS_HNTCH_REF,1
+INS_HNTCH_FREQ,60
+INS_HNTCH_BW,30
+INS_HNTCH_OPTS,2
+# 2 = one notch per motor
+
+# ---------- Battery voltage compensation (keeps the tune consistent as the 6S pack sags) ----------
+MOT_BAT_VOLT_MAX,25.2
+MOT_BAT_VOLT_MIN,19.8
+
+# ---------- OSD screen 2 = blank (shown while the CH10 OSD-off button is held) ----------
+OSD2_TXT_RES,1
+OSD2_ALTITUDE_EN,0
+OSD2_ARMING_EN,0
+OSD2_BAT_VOLT_EN,0
+OSD2_BATTBAR_EN,0
+OSD2_BATUSED_EN,0
+OSD2_CELLVOLT_EN,0
+OSD2_COMPASS_EN,0
+OSD2_CURRENT_EN,0
+OSD2_FLTMODE_EN,0
+OSD2_GPSLAT_EN,0
+OSD2_GPSLONG_EN,0
+OSD2_GSPEED_EN,0
+OSD2_HEADING_EN,0
+OSD2_HOME_EN,0
+OSD2_HOMEDIR_EN,0
+OSD2_HOMEDIST_EN,0
+OSD2_HORIZON_EN,0
+OSD2_MESSAGE_EN,0
+OSD2_POWER_EN,0
+OSD2_RSSI_EN,0
+OSD2_SATS_EN,0
+OSD2_THROTTLE_EN,0
+OSD2_VSPEED_EN,0

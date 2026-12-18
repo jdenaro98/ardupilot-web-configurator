@@ -1,0 +1,185 @@
+/* MicoAir Field Config, "Field Unit" look: a rugged handheld instrument. Orange rubber body, reflective LCD, rubber soft keys.
+   Dark-on-light LCD contrast is chosen for reading in direct sun. */
+:root {
+  --body: #e5641c; --body-dk: #b84a0f; --bezel: #1d1d1d;
+  --lcd: #bcc6a9; --lcd-2: #aab595; --seg: #1f2618; --ghost: rgba(31, 38, 24, .09);
+  --mono: "Menlo", "SF Mono", "Consolas", ui-monospace, monospace;
+}
+html { background: var(--body); }
+body {
+  min-height: 100vh; color: var(--seg); font: 13px/1.35 var(--mono);
+  /* moulded rubber: fine grip texture */
+  background:
+    radial-gradient(rgba(0, 0, 0, .10) 1px, transparent 1.5px) 0 0 / 5px 5px,
+    linear-gradient(90deg, rgba(0, 0, 0, .18), transparent 6%, transparent 94%, rgba(0, 0, 0, .18)),
+    var(--body);
+  padding: calc(env(safe-area-inset-top) + 8px) 10px 0;
+}
+.topbar { display: none; }
+
+.device { position: relative; display: flex; flex-direction: column; min-height: calc(100vh - 8px); }
+
+/* moulded label strip with screws */
+.titlebar {
+  display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 10px;
+  font: 800 11px/1 -apple-system, "Segoe UI", sans-serif; letter-spacing: .28em; text-transform: uppercase;
+  color: rgba(0, 0, 0, .55); text-shadow: 0 1px 0 rgba(255, 255, 255, .25);
+}
+.titlebar .box { display: none; }
+.titlebar .title span::after { content: "  ·  field unit"; font-weight: 600; }
+.device::before, .device::after {
+  content: ""; position: absolute; top: 4px; width: 12px; height: 12px; border-radius: 50%;
+  background:
+    linear-gradient(45deg, transparent 44%, rgba(0, 0, 0, .55) 44% 58%, transparent 58%),
+    radial-gradient(circle at 35% 35%, #d8d8d8, #7a7a7a);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(0, 0, 0, .35);
+}
+.device::before { left: 6px; } .device::after { right: 6px; }
+
+/* the LCD in its bezel */
+.screen {
+  flex: 1; position: relative; border: 9px solid var(--bezel); border-radius: 14px 14px 22px 22px;
+  background: linear-gradient(165deg, var(--lcd) 0%, var(--lcd-2) 100%);
+  box-shadow: 0 0 0 2px var(--body-dk), inset 0 3px 8px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(0, 0, 0, .25);
+  overflow: hidden;
+}
+/* glass glare */
+.screen::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(120deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 38%);
+}
+
+/* ---------- status: annunciator area */
+.head {
+  position: sticky; top: 0; z-index: 2; padding: 10px 12px 8px;
+  background: linear-gradient(165deg, var(--lcd), #b6c0a2); border-bottom: 2px solid var(--seg);
+}
+.status {
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "link link" "mode batt" "gps arm";
+  gap: 2px 10px; align-items: end;
+}
+.st i { display: block; font: 700 9px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; font-style: normal; opacity: .75; }
+.st b { font-weight: 700; }
+#cMode { grid-area: mode; } #cBatt { grid-area: batt; text-align: right; }
+#cGps { grid-area: gps; } #cArm { grid-area: arm; text-align: right; } #cLink { grid-area: link; }
+#cMode b, #cBatt b { position: relative; display: inline-block; font-size: 26px; line-height: 1.05; letter-spacing: .02em; text-transform: uppercase; }
+#cBatt b { min-width: 7ch; white-space: nowrap; }
+#cBatt b::before { content: "88.88 V"; position: absolute; right: 0; color: var(--ghost); white-space: nowrap; }
+#cGps b, #cArm b { font-size: 14px; text-transform: uppercase; }
+#cGps i, #cArm i { display: inline; margin-right: 6px; }
+#cArm.bad b { background: var(--seg); color: var(--lcd); padding: 0 5px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: .15; } }
+/* link: an LED, not text */
+#cLink { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+#cLink i { display: none; }
+#cLink b { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+#cLink::before {
+  content: ""; width: 9px; height: 9px; border-radius: 50%; background: #3a3f33;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6);
+}
+#cLink.ok::before { background: #3fe06a; box-shadow: 0 0 6px 1px #3fe06a, inset 0 -1px 1px rgba(0, 0, 0, .3); }
+#cLink.warn::before { background: #ffb020; box-shadow: 0 0 6px 1px #ffb020; animation: blink .8s steps(1) infinite; }
+#cLink.bad::before { background: #ff3b2f; box-shadow: 0 0 6px 1px #ff3b2f; }
+.head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 6px; }
+.head .status { grid-column: 1 / -1; }
+#prearm { grid-column: 1 / 2; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+#prearm::before { content: "▲ "; }
+#btnConnect { grid-column: 2; grid-row: 2; }
+
+/* ---------- pages */
+main { padding: 4px 12px 16px; }
+.card { padding: 12px 0 14px; border-bottom: 2px dashed rgba(31, 38, 24, .35); }
+.card:last-child { border-bottom: 0; }
+.card > :not(:first-child) { margin-top: 10px; }
+.card h2 {
+  display: inline-block; margin: 0; padding: 2px 8px; background: var(--seg); color: var(--lcd);
+  font: 700 12px var(--mono); letter-spacing: .16em; text-transform: uppercase;
+}
+.hint { margin: 0; font-size: 11.5px; opacity: .8; }
+.muted { opacity: .7; }
+.spread { justify-content: space-between; }
+.big {
+  font-size: 22px; font-weight: 800; text-transform: uppercase; letter-spacing: .02em;
+  border: 3px solid var(--seg); padding: 8px 10px; text-align: center;
+}
+.bad, .sev0, .sev1, .sev2, .sev3 { font-weight: 800; }
+.warn, .sev4 { font-weight: 700; }
+
+/* LCD soft buttons: unlit segments when disabled */
+button {
+  min-height: 38px; padding: 6px 12px; color: var(--seg); background: transparent;
+  border: 2px solid var(--seg); border-radius: 3px;
+  font: 700 12px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+}
+button.primary { background: var(--seg); color: var(--lcd); }
+button:active:not(:disabled) { background: var(--seg); color: var(--lcd); }
+button.primary:active:not(:disabled) { background: transparent; color: var(--seg); }
+button.danger { border-style: double; border-width: 5px; }
+button:disabled { color: var(--ghost); border-color: var(--ghost); background: transparent; }
+button:disabled { color: rgba(31, 38, 24, .2); border-color: rgba(31, 38, 24, .2); }
+
+input[type=text], input[type=search], input[type=number] {
+  font-family: var(--mono); color: var(--seg); background: rgba(255, 255, 255, .12);
+  border: 0; border-bottom: 2px solid var(--seg); border-radius: 0; padding: 6px 4px;
+  -webkit-appearance: none; appearance: none;
+}
+input::placeholder { color: rgba(31, 38, 24, .35); }
+input:focus { outline: none; background: rgba(255, 255, 255, .28); }
+.field span { display: block; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 2px; }
+
+input[type=checkbox] {
+  -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin: 0 8px 0 0;
+  border: 2px solid var(--seg); background: transparent; vertical-align: -4px;
+}
+input[type=checkbox]:checked { background: var(--seg); box-shadow: inset 0 0 0 3px var(--lcd); }
+label.inline { display: flex; align-items: center; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+
+/* segmented bar graph */
+.progress {
+  height: 14px; border: 2px solid var(--seg); padding: 2px;
+  background: repeating-linear-gradient(90deg, var(--ghost) 0 6px, transparent 6px 8px) 2px 2px / calc(100% - 4px) calc(100% - 4px) no-repeat;
+}
+.progress > div { background: repeating-linear-gradient(90deg, var(--seg) 0 6px, transparent 6px 8px); transition: width .25s steps(6); }
+
+/* param list: dotted leaders, inverse video when edited */
+.plist:empty { display: none; }
+.phead { font-size: 9px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .7; padding-bottom: 2px; border-bottom: 2px solid var(--seg); }
+.phead span:nth-child(2) { text-align: right; }
+.prow { padding: 1px 0; }
+.prow .n { display: flex; align-items: baseline; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.prow .n::after { content: ""; flex: 1; min-width: 8px; margin: 0 0 0 6px; border-bottom: 2px dotted rgba(31, 38, 24, .45); transform: translateY(-3px); }
+.prow input { text-align: right; background: transparent; border-bottom-color: transparent; font-weight: 700; padding: 5px 4px; }
+.prow input:focus { border-bottom-color: var(--seg); }
+.prow input.edited { background: var(--seg); color: var(--lcd); }
+.prow .s { text-align: center; font-weight: 800; }
+
+/* message log: printout */
+.log { font-size: 11.5px; }
+.log:empty::before { content: "-- NO MESSAGES --"; opacity: .5; }
+.log div { padding: 4px 0; border-bottom: 1px dotted rgba(31, 38, 24, .4); }
+.log .bad, .log .sev0, .log .sev1, .log .sev2, .log .sev3 { background: var(--seg); color: var(--lcd); padding: 4px; }
+
+#magBars .compass { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin: 8px 0 3px; }
+
+/* ---------- rubber soft keys under the screen */
+.tabs {
+  position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px;
+  margin: 0 -10px; padding: 14px 16px calc(env(safe-area-inset-bottom) + 14px);
+  background:
+    radial-gradient(rgba(0, 0, 0, .10) 1px, transparent 1.5px) 0 0 / 5px 5px,
+    var(--body);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, .15) inset;
+}
+.tabs button {
+  flex: 1; position: relative; min-height: 48px; padding: 16px 4px 8px;
+  color: #e9e9e9; background: linear-gradient(#3a3a3a, #262626); border: 0; border-radius: 10px;
+  font: 700 11px -apple-system, "Segoe UI", sans-serif; letter-spacing: .12em;
+  box-shadow: 0 4px 0 #111, 0 6px 8px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+.tabs button::before {
+  content: ""; position: absolute; top: 6px; left: 50%; width: 14px; height: 4px; margin-left: -7px; border-radius: 2px;
+  background: #4a4a4a; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6);
+}
+.tabs button.on { transform: translateY(3px); box-shadow: 0 1px 0 #111, 0 2px 3px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08); }
+.tabs button.on::before { background: #3fe06a; box-shadow: 0 0 6px 1px rgba(63, 224, 106, .8); }
+.tabs button:active { background: linear-gradient(#262626, #333); color: #e9e9e9; }

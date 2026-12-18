@@ -1,0 +1,39 @@
+# Starting tune: 7" 6S, 7035 tri-blade props. Load on top of current params, then reboot.
+# Values follow ArduPilot's Initial Tune Parameters formulas for a 7" prop, with rate gains
+# trimmed for a high-power 7" (the stock gains are sized for larger, softer craft).
+
+# ---------- Filters ----------
+INS_GYRO_FILTER,57
+INS_ACCEL_FILTER,10
+ATC_RAT_RLL_FLTD,28
+ATC_RAT_RLL_FLTT,28
+ATC_RAT_PIT_FLTD,28
+ATC_RAT_PIT_FLTT,28
+ATC_RAT_YAW_FLTT,28
+ATC_RAT_YAW_FLTE,2
+
+# ---------- RPM notch: tri-blade props make strong 3rd-harmonic noise ----------
+INS_HNTCH_HMNCS,7
+# 1st + 2nd + 3rd harmonics (it had reverted to 1)
+
+# ---------- Motor thrust curve for 7" ----------
+MOT_THST_EXPO,0.54
+
+# ---------- Acceleration limits for 7" (deg/s/s in this firmware) ----------
+ATC_ACC_P_MAX,1460
+ATC_ACC_R_MAX,1460
+
+# ---------- Rate PIDs: conservative start for a punchy 7" ----------
+ATC_RAT_RLL_P,0.09
+ATC_RAT_RLL_I,0.09
+ATC_RAT_RLL_D,0.0025
+ATC_RAT_PIT_P,0.09
+ATC_RAT_PIT_I,0.09
+ATC_RAT_PIT_D,0.0025
+# yaw stays at the defaults (P 0.18, I 0.018)
+
+# ---------- AUX3 / CH7: high = self-leveling Acro; low/mid = whatever AUX4 selects ----------
+RC7_OPTION,52
+ACRO_TRAINER,1
+# 1 = Acro levels itself when the sticks are centered; full flips/rolls still work
+RC11_OPTION,0

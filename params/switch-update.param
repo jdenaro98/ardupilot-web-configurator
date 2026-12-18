@@ -1,0 +1,27 @@
+# Switch layout update: matches your Betaflight AUX3/AUX4/AUX6 behavior.
+# Load: Config > Full Parameter List > Load from file > Write Params. Refresh Params, load + write again
+# (the OSD2_* lines only appear after OSD2_ENABLE is written).
+
+# AUX4 / CH8 3-pos is now the flight mode switch: low Stabilize, mid AltHold, high Loiter
+FLTMODE_CH,8
+FLTMODE1,0
+FLTMODE2,0
+FLTMODE3,0
+FLTMODE4,2
+FLTMODE5,2
+FLTMODE6,5
+RC8_OPTION,0
+
+# AUX3 / CH7 high = Acro (overrides CH8); low/mid = whatever CH8 selects
+RC7_OPTION,52
+ACRO_TRAINER,0
+# 0 = real acro (no self-level / lean limit). The board default of 2 made Acro self-level.
+
+# AUX6 / CH10 push button = OSD off while held (switches to an empty screen 2)
+OSD_CHAN,10
+OSD_SW_METHOD,1
+OSD1_CHAN_MIN,900
+OSD1_CHAN_MAX,1500
+OSD2_ENABLE,1
+OSD2_CHAN_MIN,1501
+OSD2_CHAN_MAX,2100
