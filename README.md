@@ -1,4 +1,4 @@
-# MicoAir Field Config
+# Ardupilot Field Config
 
 A one-page ArduPilot configurator that talks to a **MicoAir743v2** flight controller over its
 built-in **Bluetooth LE** link, so you can change settings and run calibrations at the field from a
